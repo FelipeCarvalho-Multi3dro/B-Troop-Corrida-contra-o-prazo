@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>B-Troop: Corrida Contra o Prazo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Canvas principal ocupa todo o viewport do arcade -->
+    <canvas id="game-canvas" width="960" height="540" aria-label="B-Troop: Corrida Contra o Prazo"></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <!-- Controle de áudio persistente (visível fora da partida ou no canto) -->
+    <button id="btn-audio-global" class="pixel-btn icon-btn audio-floating" title="Alternar áudio" aria-label="Alternar áudio">
+      <span id="audio-icon">🔊</span>
+    </button>
+
+    <!-- TELA INICIAL -->
+    <section id="screen-title" class="screen active">
+      <div class="title-overlay">
+        <div class="logo-badge">
+          <span class="logo-pixel-icon"></span>
+          <span class="logo-text">B-TROOP</span>
+          <span class="logo-sub-tag">SQUAD • EST. 2016</span>
+        </div>
+        <h1 class="game-title">Corrida Contra o Prazo</h1>
+        <p class="game-subtitle">Sobreviva à sprint. Se conseguir.</p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="pixel-btn primary big">▶ JOGAR</button>
+          <div class="menu-row">
+            <button id="btn-records" class="pixel-btn secondary">🏆 RECORDES</button>
+            <button id="btn-howto" class="pixel-btn secondary">❓ COMO JOGAR</button>
+          </div>
+        </div>
+
+        <div id="title-easter-bubble" class="speech-bubble title-bubble hidden"></div>
+        <div class="title-footer">
+          <span>RECORD GERAL: <strong id="title-best-score">0</strong> PTS</span>
+          <span class="sep">•</span>
+          <span>16-BIT CORPORATE RUNNER</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA DE SELEÇÃO DE PERSONAGENS -->
+    <section id="screen-select" class="screen">
+      <div class="panel select-panel">
+        <header class="panel-header">
+          <button id="btn-select-back" class="pixel-btn small">← MENU</button>
+          <h2>ESCOLHA SEU INTEGRANTE</h2>
+          <span class="badge-count">8/8 DISPONÍVEIS</span>
+        </header>
+
+        <div class="select-layout">
+          <div id="character-grid" class="character-grid" role="listbox" aria-label="Integrantes da B-Troop"></div>
+
+          <aside id="character-detail" class="character-detail">
+            <div class="detail-top">
+              <div class="detail-preview-box">
+                <canvas id="detail-canvas" width="128" height="128"></canvas>
+              </div>
+              <div class="detail-heading">
+                <div class="detail-role" id="detail-role">Cargo</div>
+                <h3 id="detail-name">Nome</h3>
+                <div class="detail-title" id="detail-title">Título</div>
+                <div class="detail-record">RECORDE: <strong id="detail-best">0</strong> PTS</div>
+              </div>
+            </div>
+
+            <p id="detail-desc" class="detail-desc"></p>
+
+            <div class="detail-ability">
+              <div class="ability-label">HABILIDADE [E]</div>
+              <div class="ability-name" id="detail-ability-name"></div>
+              <div class="ability-desc" id="detail-ability-desc"></div>
+              <div class="ability-meta">Recarga: <strong id="detail-cooldown"></strong>s</div>
+            </div>
+
+            <blockquote id="detail-quote" class="detail-quote"></blockquote>
+
+            <button id="btn-start-game" class="pixel-btn primary big full">▶ INICIAR SPRINT</button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- HUD DURANTE A PARTIDA -->
+    <section id="screen-hud" class="screen hud-layer">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hud-portrait-box">
+            <canvas id="hud-portrait" width="48" height="48"></canvas>
+          </div>
+          <div class="hud-char-info">
+            <div class="hud-char-name" id="hud-char-name">MORGAN</div>
+            <div class="hud-phase-badge" id="hud-phase">PLANNING</div>
+            <div class="hud-ability-wrap">
+              <span class="hud-key">[E]</span>
+              <div class="hud-bar-bg">
+                <div class="hud-bar-fill" id="hud-ability-bar"></div>
+              </div>
+              <span class="hud-ability-text" id="hud-ability-text">PRONTO</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-score-main">
+            <span class="hud-label">PTS</span>
+            <span id="hud-score" class="hud-score-value">00000</span>
+          </div>
+          <div class="hud-sub-scores">
+            <span>PESS: <strong id="hud-best-personal">0</strong></span>
+            <span>GERAL: <strong id="hud-best-global">0</strong></span>
+            <span>VEL: <strong id="hud-speed">1.0x</strong></span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-pause" class="pixel-btn small icon-btn" title="Pausar (ESC)" aria-label="Pausar">⏸</button>
+        </div>
+      </div>
+
+      <!-- Status de escudo/efeitos ativos -->
+      <div id="hud-status-chips" class="hud-status-chips"></div>
+
+      <!-- Banner de fase / evento -->
+      <div id="hud-banner" class="hud-banner hidden">
+        <div class="banner-tag" id="banner-tag">EVENTO</div>
+        <div class="banner-text" id="banner-text"></div>
+      </div>
+
+      <!-- Controles por toque (mobile / telas menores) -->
+      <div class="touch-controls" id="touch-controls">
+        <button id="touch-duck" class="touch-btn" aria-label="Abaixar">▼<span>ABAIXAR</span></button>
+        <div class="touch-right">
+          <button id="touch-special" class="touch-btn special" aria-label="Habilidade especial">★<span>[E]</span></button>
+          <button id="touch-jump" class="touch-btn jump" aria-label="Pular">▲<span>PULAR</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- OVERLAY DE PAUSA -->
+    <section id="screen-pause" class="screen modal-overlay">
+      <div class="panel modal-card small-card">
+        <h2>⏸ PAUSA</h2>
+        <p class="modal-sub">Foi só pegar um café, né?</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="pixel-btn primary full">▶ CONTINUAR</button>
+          <button id="btn-pause-restart" class="pixel-btn secondary full">↻ REINICIAR</button>
+          <button id="btn-pause-select" class="pixel-btn secondary full">👥 TROCAR PERSONAGEM</button>
+          <button id="btn-pause-menu" class="pixel-btn ghost full">⌂ MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA DE DERROTA -->
+    <section id="screen-gameover" class="screen modal-overlay">
+      <div class="panel modal-card gameover-card">
+        <div id="new-record-badge" class="new-record-badge hidden">★ NOVO RECORDE! ★</div>
+        <h2 class="gameover-title">A sprint deu ruim!</h2>
+
+        <div class="gameover-body">
+          <div class="gameover-sprite-box">
+            <canvas id="gameover-canvas" width="128" height="128"></canvas>
+          </div>
+          <div class="gameover-stats">
+            <blockquote id="gameover-quote" class="gameover-quote"></blockquote>
+            <div class="stat-grid">
+              <div class="stat-box">
+                <span class="stat-label">PONTUAÇÃO</span>
+                <strong id="go-score">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">RECORDE PESSOAL</span>
+                <strong id="go-best">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">FASE ALCANÇADA</span>
+                <strong id="go-phase">Planning</strong>
+              </div>
+              <div class="stat-box danger">
+                <span class="stat-label">CULPADO</span>
+                <strong id="go-obstacle">Bug Gigante</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button id="btn-retry" class="pixel-btn primary">↻ TENTAR NOVAMENTE</button>
+          <button id="btn-go-select" class="pixel-btn secondary">👥 TROCAR PERSONAGEM</button>
+          <button id="btn-go-menu" class="pixel-btn ghost">⌂ MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA DE RECORDES -->
+    <section id="screen-records" class="screen modal-overlay">
+      <div class="panel records-panel">
+        <header class="panel-header">
+          <button id="btn-records-back" class="pixel-btn small">← MENU</button>
+          <h2>🏆 RECORDES DA B-TROOP</h2>
+          <button id="btn-clear-records" class="pixel-btn small danger-btn" title="Limpar recordes">LIMPAR</button>
+        </header>
+
+        <div class="records-summary">
+          <div class="summary-card">
+            <span>RECORDE GERAL</span>
+            <strong id="rec-global-best">0 PTS</strong>
+          </div>
+          <div class="summary-card">
+            <span>PARTIDAS JOGADAS</span>
+            <strong id="rec-total-games">0</strong>
+          </div>
+          <div class="summary-card">
+            <span>MAIS UTILIZADO</span>
+            <strong id="rec-most-played">—</strong>
+          </div>
+        </div>
+
+        <div id="records-ranking" class="records-ranking"></div>
+      </div>
+    </section>
+
+    <!-- TELA COMO JOGAR -->
+    <section id="screen-howto" class="screen modal-overlay">
+      <div class="panel howto-panel">
+        <header class="panel-header">
+          <button id="btn-howto-back" class="pixel-btn small">← MENU</button>
+          <h2>❓ COMO JOGAR</h2>
+          <span></span>
+        </header>
+
+        <div class="howto-grid">
+          <div class="howto-card">
+            <h3>CONTROLES</h3>
+            <ul class="key-list">
+              <li><kbd>ESPAÇO</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> Pular</li>
+              <li><kbd>S</kbd> / <kbd>↓</kbd> Abaixar (e cair mais rápido)</li>
+              <li><kbd>E</kbd> Habilidade Especial</li>
+              <li><kbd>ESC</kbd> Pausar / Retomar</li>
+              <li><kbd>R</kbd> Reinício rápido na derrota</li>
+            </ul>
+            <p class="howto-note">No celular, use os botões de toque que aparecem na tela durante a corrida.</p>
+          </div>
+
+          <div class="howto-card">
+            <h3>PROGRESSÃO DA SPRINT</h3>
+            <ul class="phase-list">
+              <li><strong>0–499:</strong> Planning (tranquilo)</li>
+              <li><strong>500–999:</strong> Desenvolvimento</li>
+              <li><strong>1.000–1.999:</strong> Homologação</li>
+              <li><strong>2.000–2.999:</strong> Deploy em chamas</li>
+              <li><strong>3.000+:</strong> Sexta-feira, 17h59!</li>
+            </ul>
+          </div>
+
+          <div class="howto-card wide">
+            <h3>DICAS DE SOBREVIVÊNCIA</h3>
+            <p>
+              Pule obstáculos terrestres (bugs, pilhas de chamados, clientes, servidores em chamas) e
+              <strong>abaixe</strong> embaixo dos aéreos (Teams, reuniões voadoras e docs desatualizadas).
+              Fique de olho nos <strong>eventos aleatórios</strong> e use a habilidade especial de cada integrante
+              no momento certo para bater o recorde da squad!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Confete de novo recorde -->
+    <canvas id="fx-canvas" class="fx-canvas" width="960" height="540" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Scripts modulares (compatíveis com file:// e HTTP) -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
